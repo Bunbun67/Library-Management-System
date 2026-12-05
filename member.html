@@ -22,9 +22,19 @@
         <div class="search-container">
             <form>
                 <h2>Search Books &amp; Availability</h2>
-                <input type = "search" placeholder = "Search by title, author or genre">
+                <input id= "search-input" type = "search" placeholder = "Search by title, author or genre">
                 <button type = "submit">Search</button>
             </form>
+            <div id="books-list" class="books-grid"></div>
+        </div>
+
+        <div id="selected-books-panel" class="selected-books">
+            <h3>Selected Book</h3>
+            <p id="selected-book-title"></p>
+            <p id="selected-book-meta"></p>
+            <p id="selected-book-status"></p>
+            <button id="confirm-borrow-btn" type="button">Borrow This Book</button>
+            <button id="cancel-select-btn" type="button">Cancel</button>
         </div>
 
         <div class="history-container">
@@ -43,14 +53,6 @@
             </table>
         </div>
 
-        <div id="books-list" class="books-grid">
-            <h3>Selected Book</h3>
-            <p id="selected-book-title"></p>
-            <p id="selected-book-meta"></p>
-            <p id="selected-book-status"></p>
-            <button id="confirm-borrow-btn" type="button">Borrow This Book</button>
-            <button id="cancel-select-btn" type="button">Cancel</button>
-        </div>
     <script src="member-dashboard.js"></script>
     </body>
 </html>
