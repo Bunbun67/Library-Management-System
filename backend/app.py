@@ -15,6 +15,21 @@ app = Flask(__name__)
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# Serve CSS and other static files
+@app.get("/<path:filename>")
+def serve_files(filename):
+    return send_from_directory(PROJECT_DIR, filename)
+
+# Display the home page
+@app.get("/")
+def home():
+    return send_from_directory(PROJECT_DIR, "index.html")
+
+# Display the search page
+@app.get("/search")
+def search():
+    return send_from_directory(PROJECT_DIR, "search.html")
+
 #Get the main project folder path
 @app.get("/login-page")
 def login_page():

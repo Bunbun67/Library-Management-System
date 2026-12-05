@@ -1,44 +1,80 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Login | Library Management System</title>
+    <link rel="stylesheet" href="/style.css">
 </head>
 
-<!-- This is the login page, users will be able to login into their accounts from 
- here which should lead to their designated portal -->
 <body>
-    <div id="navbar">
-        <h3>
-            <a href="index.html">Home</a>
-            <a href="search.html">Search</a>
-            <a href="login-page">Login</a>
-            <a href="account.html">Account</a>
-        </h3>
-    </div>
 
-    <div class="Login">
+    <!-- Navigation Bar -->
+    <header>
+        <div id = "navbar">
+            <h3>
+                <a href = "index.html">Home</a>
+                <a href = "search.html">Search</a>
+                <a href = "login.html">Login</a>
+            </h3>
+        </div>
+    </header>
 
-        <!-- Displays login errors -->
-        <p id="login-error" style="color: red;"></p>
+    <!-- Login Section -->
+    <main>
+        <section class="login-section">
+            <div class="login-container">
 
-        <form action="/login" method="POST">
-            <div class="form-group">
-                <label for="email">Email</label>
-                <input type="email" id="email" name="email" autocomplete="username" required>
+                <h1>Welcome Back!</h1>
+
+                <p>Log in to access your library account.</p>
+
+                <!-- Displays login errors -->
+                <p id="login-error" class="login-error"></p>
+
+                <!-- Login Form -->
+                <form action="/login" method="POST">
+
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="Enter your email"
+                            autocomplete="username"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required>
+                    </div>
+
+                    <button type="submit" class="login-btn">Log In</button>
+                </form>
+
+                <p class="login-footer">
+                    Don't have an account? Contact your library administrator.
+                </p>
+
             </div>
+        </section>
+    </main>
 
-            <div class="form-group">
-                <label for="password">Password</label>
-                <input type="password" id="password" name="password" autocomplete="current-password" required>
-            </div>
+    <!-- Footer -->
+    <footer>
+        <p><strong>Library Management System | All Rights Reserved</strong></p>
+    </footer>
 
-            <button type="submit" class="login-btn">Log In</button>
-        </form>
-    </div>
-
+    <!-- Login Error Messages -->
     <script>
         const params = new URLSearchParams(window.location.search);
         const error = params.get("error");
