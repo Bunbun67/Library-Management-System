@@ -1,21 +1,28 @@
+import os
+from pathlib import Path
+from datetime import date, timedelta
+from functools import wraps
 
 from flask import Flask, jsonify, request, session, send_from_directory, redirect
 from database import get_db_connection
 from werkzeug.security import check_password_hash, generate_password_hash
 from dotenv import load_dotenv
-import os
-from datetime import date, timedelta
-from functools import wraps
 
-#Load environment variables from the .env file
-load_dotenv("../.env")
+# Find the main project folder
+PROJECT_DIR = Path(__file__).resolve().parent.parent
 
-#Create the flask application
+# Load the .env file from the main project folder
+load_dotenv(PROJECT_DIR / ".env")
+
+# Create Flask application
 app = Flask(__name__)
 
-#Set the secret key used to secure user sessions 
+# Secret key for user sessions
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
-PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+if not app.config["SECRET_KEY"]:
+    raise RuntimeError("SECRET_KEY is missing from your .env file")
+
 
 # Serve CSS and other static files
 @app.get("/<path:filename>")
@@ -44,19 +51,20 @@ def hash_password(password):
 #Handle user login
 @app.post("/login")
 def login():
-    #Get login information from the form 
-    data = request.get_json(silent=True) or request.form 
-    email = data.get("email")
-    password = data.get("password")
 
-    #Check that the email and password were entered
+    # Get information from the login form
+    data = request.get_json(silent=True) or request.form
+
+    email = (data.get("email") or "").strip().lower()
+    password = data.get("password") or ""
+
+    # Check for missing information
     if not email or not password:
         return redirect("/login-page?error=missing")
 
-    #Connect to the database
+    # Connect to MySQL
     conn = get_db_connection()
 
-    #If connection fails, display an error message
     if conn is None:
         return redirect("/login-page?error=database")
 
@@ -65,42 +73,52 @@ def login():
     try:
         cursor = conn.cursor(dictionary=True)
 
-        #Find the user account associated with the email that was entered 
+        # Find the user by email
         cursor.execute(
-            """SELECT user_id, user_name, email, password, role, is_active
-               FROM users
-               WHERE email = %s""",
+            """
+            SELECT user_id, user_name, email,
+                   password, role, is_active
+            FROM Users
+            WHERE email = %s
+            """,
             (email,)
         )
 
         user = cursor.fetchone()
+
+    except Exception:
+        app.logger.exception("Login database error")
+        return redirect("/login-page?error=database")
 
     finally:
         if cursor:
             cursor.close()
         conn.close()
 
-    #Check whether the account exists and the password is correct
+    # Check email and password
     if not user or not check_password_hash(user["password"], password):
         return redirect("/login-page?error=invalid")
 
-    #Make sure the account is active 
+    # Check if account is active
     if not user["is_active"]:
         return redirect("/login-page?error=inactive")
 
-    #Redirect the user to the dashboard that matches their role
+    # Save user information in the session
     session.clear()
     session["user_id"] = user["user_id"]
-    session["role"] = user["role"]
     session["user_name"] = user["user_name"]
+    session["role"] = user["role"]
 
+    # Send user to the correct dashboard
     dashboards = {
         "admin": "/admin-dashboard",
         "librarian": "/librarian-dashboard",
         "member": "/member-dashboard"
     }
 
-    return redirect(dashboards.get(user["role"], "/login-page?error=role"))
+    return redirect(
+        dashboards.get(user["role"], "/login-page?error=role")
+    )
 
 #Display the admin dashboard only to admin
 @app.get("/admin-dashboard")
@@ -160,6 +178,7 @@ def member_me():
 
 #Search books - title author or genre and show availability
 @app.get("/api/member/books")
+@member_required
 def member_books():
     q = (request.args.get("q") or "").strip()
     like = f"%{q}%"
