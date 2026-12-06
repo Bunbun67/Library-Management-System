@@ -1,9 +1,9 @@
-const searchForm = document.getElementById("search-container");
+const searchForm = document.querySelector(".search-container form");
 const searchInput = document.getElementById("search-input");
 const booksList = document.getElementById("books-list");
 const historyBody = document.getElementById("history-body");
 const logoutBtn = document.getElementById("logout-btn");
-const selectedPanel = document.getElementById("selected-book-panel");
+const selectedPanel = document.getElementById("selected-books-panel");
 const selectedTitle = document.getElementById("selected-book-title");
 const selectedMeta = document.getElementById("selected-book-meta");
 const selectedStatus = document.getElementById("selected-book-status");
@@ -27,9 +27,40 @@ function clearMessage(){
     messageBox.className = "";
 }
 
+async function api(url, options = {}) {
+    const response = await fetch(url, {
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        ...options,
+    });
+    if (response.status === 401) {
+        window.location.href = "/login-page";
+        throw new Error("Session expired");
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Something went wrong");
+    return data;
+}
+
+function el(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+}
+
+async function loadMember() {
+    try {
+        const me = await api("/api/member/me");
+        document.querySelector("header h1").textContent = `Welcome, ${me.user_name}.`;
+    } catch (err) {
+        console.error(err);
+    }
+}
+
 async function loadBooks(query = ""){
     try{
-        const books = await api (`/api/member/books?q=${encodeURICompnent(query)}`);
+        const books = await api (`/api/member/books?q=${encodeURIComponent(query)}`);
         renderBooks(books);
     }catch (err){
         showMessage(err.message, true);
@@ -54,9 +85,9 @@ function renderBooks(books){
             el(
                 "p",
                 available
-                ? `Available: ${book.available_copiess} of ${book.total_copies}`
+                ? `Available: ${book.available_copies} of ${book.total_copies}`
                 : "Currently unavailable",
-                available ? "availibility in-stock" : "availibility out-of-stock"
+                available ? "availability in-stock" : "availability out-of-stock"
             
             )
         );
@@ -67,8 +98,8 @@ function renderBooks(books){
             btn.textContent = "Already borrowed";
             btn.disabled = true;
         } else if (!available){
-            btn.textConent = "Unavailable";
-            btn.disable = true;
+            btn.textContent = "Unavailable";
+            btn.disabled = true;
         }else{
             btn.addEventListener("click", () => selectBook(book));
         }
@@ -83,19 +114,19 @@ function selectBook(book){
     selectedTitle.textContent = book.title;
     selectedMeta.textContent = `${book.author} | ${book.genre || "N/A"} | ISBN ${book.isbn}`;
     selectedStatus.textContent = `${book.available_copies} of ${book.total_copies} copies available`;
-    panel.hidden = false;
-    panel.scrollIntoView({ behavior: "smooth", block: "nearest"});
+    selectedPanel.hidden = false;
+    selectedPanel.scrollIntoView({ behavior: "smooth", block: "nearest"});
 }
 
 function clearSelection() {
     selectedBook = null;
-    panel.hidden = true;
+    selectedPanel.hidden = true;
 }
 
-confirmBtn.addEventListener("click", async () => {
+borrowBtn.addEventListener("click", async () => {
     if (!selectedBook) return;
 
-    confirmBtn.disabled = true;
+    borrowBtn.disabled = true;
     try {
         const result = await api("/api/member/borrow", {
             method: "POST",
@@ -107,7 +138,7 @@ confirmBtn.addEventListener("click", async () => {
     } catch (err) {
         showMessage(err.message, true);
     } finally {
-        confirmBtn.disabled = false;
+        borrowBtn.disabled = false;
     }
 });
 

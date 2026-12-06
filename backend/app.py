@@ -138,14 +138,27 @@ def logout():
 LOAN_DAYS = 21
 MAX_ACTIVE_LOANS = 5
 
+def member_required(view):
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if session.get("role") != "member":
+            return jsonify({"error": "Not authorised"}), 401
+        return view(*args, **kwargs)
+    return wrapper
+
 def fmt(d):
     return d.isoformat() if d else None
+
+@app.get("/api/member/me")
+@member_required
+def member_me():
+    return jsonify({"user_name": session.get("user_name")})
 
 #Search books - title author or genre and show availability
 @app.get("/api/member/books")
 def member_books():
     q = (request.args.get("q") or "").strip()
-    like = f"%{q}"
+    like = f"%{q}%"
 
     conn = get_db_connection()
     if conn is None:
@@ -176,8 +189,9 @@ def member_books():
 
 #Borrow a book
 @app.post("/api/member/borrow")
+@member_required
 def member_borrow():
-    data = request.get_json(silent = True) or []
+    data = request.get_json(silent = True) or {}
     isbn = (data.get("isbn") or "").strip()
     if not isbn:
         return jsonify({"error": "ISBN is required"}), 400
@@ -192,7 +206,7 @@ def member_borrow():
         user_id = session["user_id"]
 
         cursor.execute(
-            "SELECT title, available_copies FROM Books WHERE isbn is %s FOR UPDATE",
+            "SELECT title, available_copies FROM Books WHERE isbn = %s FOR UPDATE",
             (isbn,)
         )
         book = cursor.fetchone()
@@ -202,6 +216,16 @@ def member_borrow():
         if book["available_copies"] < 1:
             conn.rollback()
             return jsonify({"error" : "No copies available right now"}), 409
+        
+        cursor.execute(
+            """SELECT 1 FROM Loans
+                WHERE isbn = %s AND user_id = %s AND return_date IS NULL""",
+                (isbn, user_id)
+        )
+        if cursor.fetchone():
+            conn.rollback()
+            return jsonify({"error" : "You have already borrowed this book"}), 409
+
         
         #Borrowing Limit
         cursor.execute(
@@ -224,6 +248,9 @@ def member_borrow():
                 VALUES(%s, %s, %s, %s, 'Borrowed')""",
                 (isbn, user_id, today, due)
         )
+
+        cursor.execute("UPDATE Books SET available_copies = available_copies - 1 WHERE isbn = %s", 
+            (isbn,))
         conn.commit()
 
         return jsonify({
@@ -238,6 +265,7 @@ def member_borrow():
 
 #Return a book
 @app.post("/api/member/return")
+@member_required
 def member_return():
     data = request.get_json(silent=True) or {}
     transaction_id = data.get("transaction_id")
@@ -282,6 +310,7 @@ def member_return():
 
 #Borrowing history
 @app.get("/api/member/loans")
+@member_required
 def member_loans():
     conn = get_db_connection()
     if conn is None:
