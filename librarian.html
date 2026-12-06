@@ -3,12 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Librarian Dashboard</title>
+    <link rel="stylesheet" href="style.css">
 </head>
-<!-- This is the librarian dashboard, users will be able to add new books, 
- edit book info, manage requests, and view overdue books.-->
-
+<!-- Librarian dashboard: add books, edit book info, check books out/in, view overdue books -->
 <body>
-    <h1>Welcome, Librarian.</h1>
+    <header>
+        <h1>Welcome, Librarian.</h1>
+        <button id="logout-btn" type="button">Log Out</button>
+    </header>
+
+    <section class="history-container">
+        <h2>Overdue Books</h2>
+        <table class="history-table">
+            <thead><tr><th>Book</th><th>Member</th><th>Email</th><th>Due</th></tr></thead>
+            <tbody id="overdue-body"></tbody>
+        </table>
+    </section>
+
+    <section class="search-container">
+        <h2>Add New Book</h2>
+        <!-- form goes here (step 3) -->
+    </section>
+
+    <section class="search-container">
+        <h2>Edit Book Information</h2>
+        <!-- search + edit form goes here (step 4) -->
+    </section>
+
+    <section class="history-container">
+        <h2>Check Books Out / In</h2>
+        <!-- loans table + checkout form goes here (step 5) -->
+    </section>
+
+    <script src="librarian-dashboard.js"></script>
 </body>
 </html>
