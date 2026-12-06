@@ -23,7 +23,25 @@
 
     <section class="search-container">
         <h2>Add New Book</h2>
-        <!-- form goes here (step 3) -->
+        <form id="add-book-form">
+            <label for="book-isbn">ISBN</label>
+            <input id="book-isbn" name="isbn" type="text" maxlength="20" required>
+
+            <label for="book-title">Title</label>
+            <input id="book-title" name="title" type="text" maxlength="255" required>
+
+            <label for="book-author">Author</label>
+            <input id="book-author" name="author" type="text" maxlength="150" required>
+
+            <label for="book-genre">Genre</label>
+            <input id="book-genre" name="genre" type="text" maxlength="100">
+
+            <label for="book-copies">Total Copies</label>
+            <input id="book-copies" name="total_copies" type="number" min="1" value="1" required>
+
+            <button type="submit">Add Book</button>
+        </form>
+        <p id="add-book-message" role="status"></p>
     </section>
 
     <section class="search-container">
