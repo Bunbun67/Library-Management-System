@@ -134,10 +134,12 @@ def logout():
     #Return a confirmation message 
     return jsonify({"message": "Logged out successfully"})
 
+
 #MEMBER DASHBOARD
 LOAN_DAYS = 21
 MAX_ACTIVE_LOANS = 5
 
+#Access for users with the role "member" only
 def member_required(view):
     @wraps(view)
     def wrapper(*args, **kwargs):
@@ -146,9 +148,11 @@ def member_required(view):
         return view(*args, **kwargs)
     return wrapper
 
+#date as a ISO-8601 string or return none
 def fmt(d):
     return d.isoformat() if d else None
 
+#return he signed in member's name from the session
 @app.get("/api/member/me")
 @member_required
 def member_me():
@@ -167,6 +171,7 @@ def member_books():
     cursor = None
     try:
         cursor = conn.cursor(dictionary=True)
+        #Books that the current member already has is out(return date is Null)
         cursor.execute(
             """SELECT book.isbn, book.title, book.author, book.genre, book.total_copies, book.available_copies,
                     EXISTS (SELECT 1 from Loans l
@@ -217,6 +222,7 @@ def member_borrow():
             conn.rollback()
             return jsonify({"error" : "No copies available right now"}), 409
         
+        #prevent borrowing multiple copies of the same book
         cursor.execute(
             """SELECT 1 FROM Loans
                 WHERE isbn = %s AND user_id = %s AND return_date IS NULL""",
@@ -240,9 +246,11 @@ def member_borrow():
                 "error" : f"You can only borrow{MAX_ACTIVE_LOANS} books at a time"
             }), 409
         
+        #loan start and due dates
         today = date.today()
         due = today + timedelta(days = LOAN_DAYS)
 
+        #loan record
         cursor.execute(
             """INSERT INTO Loans (isbn, user_id, borrow_date, due_date, status)
                 VALUES(%s, %s, %s, %s, 'Borrowed')""",
@@ -292,6 +300,7 @@ def member_return():
             conn.rollback()
             return jsonify({"error": "Active loan not found"}), 404
 
+        #loan marked as returned
         cursor.execute(
             """UPDATE Loans SET return_date = %s, status = 'Returned'
                WHERE transaction_id = %s""",
