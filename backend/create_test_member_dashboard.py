@@ -4,9 +4,9 @@ from werkzeug.security import generate_password_hash
 
 #isbn title author genre total available
 TEST_BOOKS = [
-    ("TEST-01", "Coding 101", "Ada Lovelace", "Technology", "3", "3")
+    ("TEST-01", "Coding 101", "Ada Lovelace", "Technology", "3", "3"),
     ("TEST-02", "The Last Copy", "Ada Tester", "Mystery", 1, 1),
-    ("TEST-03", "Always Out", "Bob Checker", "Mystery", 1, 0),
+    ("TEST-03", "Always Out", "Bob Checker", "Mystery", 1, 0)
 ]
 users = [
     ("Test Member", "member@test.com", "member")
