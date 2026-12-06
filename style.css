@@ -4,3 +4,78 @@ body {
     background-color: rgb(255, 255, 255);
     color: black;
 }
+
+header{
+    display: flex;
+    justify-content: space-between;
+    align-items:center;
+    padding: 18px 24px;
+    border-radius: 10px;
+    border: 1px solid #e5e7eb;
+    margin-bottom: 20px
+}
+
+header h1{
+    font-size: 1.5rem;
+}
+
+.search-container,
+.history-container,
+.books-grid{
+    padding: padding 20px 24px;
+    border-radius: 10px;
+    border: 1px solid #737c8f;
+    margin-bottom:20px;
+}
+
+.search-container h2,
+.history-container h2{
+    font-size:1.15rem;
+    margin-bottom:12px;
+}
+
+.search-container form{
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.search-container input[type="search"]{
+    flex: 1 1 260px;
+    padding: 10px 12px;
+    border: 1px solid black;
+    border-radius: 6px;
+}
+
+button{
+    padding: 10px 16px;
+    border:1px solid black;
+    border-radius: 6px;
+    background-color: #2563eb;
+    color: white;
+    cursor: pointer;
+}
+
+button:hover{
+    background-color: #1d4ed8;
+}
+
+.books-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+.history-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+}
+
+.history-table th,
+.history-table td {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 0.92rem;
+}

@@ -1,27 +1,94 @@
+
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Book Search</title>
-    </head>
-    
-    <!-- This is the search page, Users will be able to search for book
-      by name author isbn or genre-->
-    <body>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Books | Library Management System</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+    <!-- Navigation Bar -->
+    <header>
         <div id = "navbar">
             <h3>
                 <a href = "index.html">Home</a>
                 <a href = "search.html">Search</a>
                 <a href = "login.html">Login</a>
-                <a href = "account.html">Account</a>
             </h3>
-            
-        <div class="search-container">
-           <form>
-                <input type = "search" placeholder = "What would you like to find?">
-                <button type = "submit">Search</button>
-           </form>
         </div>
-    </body>
+    </header>
+
+    <!-- Search Section -->
+    <main>
+        <section class="search-section">
+
+            <div class="search-container">
+
+                <h1>Find Your Next Book</h1>
+
+                <p>Search our library collection by title, author, ISBN, or genre.</p>
+
+                <!-- Book Search Form -->
+                <form action="/search" method="GET">
+
+                    <div class="search-form">
+
+                        <input
+                            type="search"
+                            name="query"
+                            placeholder="Enter a book title, author, ISBN, or genre..."
+                            aria-label="Search books"
+                            required
+                        >
+
+                        <button type="submit" class="search-btn">Search</button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </section>
+
+        <!-- Search Information -->
+        <section class="search-info">
+
+            <h2>What Can You Search For?</h2>
+
+            <div class="search-options">
+
+                <div class="search-option">
+                    <h3>Book Title</h3>
+                    <p>Find a book by its title.</p>
+                </div>
+
+                <div class="search-option">
+                    <h3>Author</h3>
+                    <p>Find books written by a specific author.</p>
+                </div>
+
+                <div class="search-option">
+                    <h3>ISBN</h3>
+                    <p>Search using a book's ISBN number.</p>
+                </div>
+
+                <div class="search-option">
+                    <h3>Genre</h3>
+                    <p>Explore books by category or genre.</p>
+                </div>
+
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <p><strong>Library Management System | All Rights Reserved</strong></p>
+    </footer>
+
+</body>
 </html>

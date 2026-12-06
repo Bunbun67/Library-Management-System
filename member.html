@@ -3,12 +3,56 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Member Dashboard</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <!-- This is the members dashboard, users will be able to see what books they 
  have borrowed and when the next due date is.-->
 
-<body>
-    
-</body>
+ <!--Search for books
+ View book availabiltiy
+ borrow and return books
+ view borrowing history-->
+    <body>
+        <header>
+            <h1>Welcome, Member.</h1>
+            <button id="logout-btn" type="button">Log Out</button>
+        </header>
+
+        <div class="search-container">
+            <form>
+                <h2>Search Books &amp; Availability</h2>
+                <input id= "search-input" type = "search" placeholder = "Search by title, author or genre">
+                <button type = "submit">Search</button>
+            </form>
+            <div id="books-list" class="books-grid"></div>
+        </div>
+
+        <div id="selected-books-panel" class="selected-books" hidden>
+            <h3>Selected Book</h3>
+            <p id="selected-book-title"></p>
+            <p id="selected-book-meta"></p>
+            <p id="selected-book-status"></p>
+            <button id="confirm-borrow-btn" type="button">Borrow This Book</button>
+            <button id="cancel-select-btn" type="button">Cancel</button>
+        </div>
+
+        <div class="history-container">
+            <h2>My Borrowing History</h2>
+            <table class="history-table">
+                <thead>
+                <tr>
+                    <th>Book</th>
+                    <th>Borrowed</th>
+                    <th>Due Date</th>
+                    <th>Returned</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody id="history-body"></tbody>
+            </table>
+        </div>
+
+    <script src="member-dashboard.js"></script>
+    </body>
 </html>

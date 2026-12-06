@@ -1,4 +1,8 @@
 .env
 venv/
-.venv/
+venv_backup/
 __pycache__/
+*.pyc
+seed_demo_data.py
+member_test.py
+seed_user_db.py
