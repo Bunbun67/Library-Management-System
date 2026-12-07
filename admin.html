@@ -3,13 +3,96 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Admin Dashboard | Library Management System</title>
+    <link rel="stylesheet" href="style.css">
 </head>
-
-<!-- This is the admin dashboard, users will be able to manage member and librian accounts, assign new roles, view library recorsa and oversee the system.-->
-
-<body>
-    <h1>Welcome, Admin.</h1>
     
+<!-- This is the admin dashboard, users will be able to manage member and librian accounts, assign new roles, view library recorsa and oversee the system.-->
+<body>
+    
+    <header>
+    <h1>Welcome, Admin.</h1>
+    <button id="logout-btn" type="button">Log Out</button>
+    </header>
+    
+    <main>
+        <!--System overview--!>
+         <section class="search-container">
+            <h2>System Overview</h2>
+            <div id="overview-stats" class="books-grid">
+                <div class="stat-card">
+                    <h3>Total Users</h3>
+                    <p id="stat-total-users">0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Members</h3>
+                    <p id="stat-members">0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Librarians</h3>
+                    <p id="stat-librarians">0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Active Loans</h3>
+                    <p id="stat-active-loans">0</p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Account & Role Management -->
+        <section class="search-container">
+            <h2>Manage Member &amp; Librarian Accounts</h2>
+            <form id="create-user-form">
+                <input id="new-user-name" type="text" placeholder="Full Name" required>
+                <input id="new-user-email" type="email" placeholder="Email Address" required>
+                <input id="new-user-password" type="password" placeholder="Temporary Password" required>
+                <select id="new-user-role" aria-label="Role">
+                    <option value="member">Member</option>
+                    <option value="librarian">Librarian</option>
+                    <option value="admin">Admin</option>
+                </select>
+                <button type="submit">Create Account</button>
+            </form>
+
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Assign Role</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="users-body"></tbody>
+            </table>
+        </section>
+
+        <!-- Library Records Oversight -->
+        <section class="history-container">
+            <h2>Library Records</h2>
+            <form id="records-filter-form">
+                <input id="records-search-input" type="search" placeholder="Filter records by book title, member, or status">
+                <button type="submit">Filter</button>
+            </form>
+
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Transaction ID</th>
+                        <th>Book</th>
+                        <th>Member</th>
+                        <th>Borrowed</th>
+                        <th>Due Date</th>
+                        <th>Returned</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="records-body"></tbody>
+            </table>
+        </section>
+    </main>
+    <script src="admin-dashboard.js"></script>
 </body>
 </html>
