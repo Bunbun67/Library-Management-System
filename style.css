@@ -79,3 +79,21 @@ button:hover{
   padding: 10px 12px;
   font-size: 0.92rem;
 }
+#add-book-form {
+    flex-direction: column;
+    max-width: 400px;
+}
+
+#add-book-form input {
+    padding: 8px 10px;
+    border: 1px solid black;
+    border-radius: 6px;
+}
+
+.message.success {
+    color: green;
+}
+
+.message.error {
+    color: red;
+}
