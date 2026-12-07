@@ -239,3 +239,38 @@ logoutBtn.addEventListener("click", async () => {
 loadAdmin();
 loadUsers();
 loadRecords();
+
+// Load users and dashboard statistics
+async function loadAdminOverview() {
+    const response = await fetch("/api/admin/overview");
+
+    if (!response.ok) {
+        console.error("Could not load admin information");
+        return;
+    }
+
+    const data = await response.json();
+
+    document.getElementById("stat-total-users").textContent = data.total_users;
+    document.getElementById("stat-members").textContent = data.members;
+    document.getElementById("stat-librarians").textContent = data.librarians;
+    document.getElementById("stat-active-loans").textContent = data.active_loans;
+
+    const usersBody = document.getElementById("users-body");
+    usersBody.innerHTML = "";
+
+    data.users.forEach(user => {
+        const row = document.createElement("tr");
+
+        [user.user_name, user.email, user.role,
+         user.is_active ? "Active" : "Inactive"].forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+        });
+
+        usersBody.appendChild(row);
+    });
+}
+
+loadAdminOverview();

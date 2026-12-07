@@ -1,59 +1,65 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Librarian Dashboard</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="/style.css">
 </head>
-<!-- Librarian dashboard: add books, edit book info, check books out/in, view overdue books -->
 <body>
+
     <header>
-        <h1>Welcome, Librarian.</h1>
-        <button id="logout-btn" type="button">Log Out</button>
+        <h1>Library System</h1>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/search">Search Books</a>
+            <a href="/librarian-dashboard">Dashboard</a>
+        </nav>
     </header>
 
-    <section class="history-container">
-        <h2>Overdue Books</h2>
-        <table class="history-table">
-            <thead><tr><th>Book</th><th>Member</th><th>Email</th><th>Due</th></tr></thead>
-            <tbody id="overdue-body"></tbody>
-        </table>
-    </section>
+    <main class="librarian-section">
+        <h1>Welcome, Librarian!</h1>
+        <p>Add new books to the library collection.</p>
 
-    <section class="search-container">
-        <h2>Add New Book</h2>
-        <form id="add-book-form">
-            <label for="book-isbn">ISBN</label>
-            <input id="book-isbn" name="isbn" type="text" maxlength="20" required>
+        <div class="add-book-container">
+            <h2>Add a New Book</h2>
 
-            <label for="book-title">Title</label>
-            <input id="book-title" name="title" type="text" maxlength="255" required>
+            <form action="/librarian/add-book" method="POST">
+                <label>ISBN</label>
+                <input type="text" name="isbn" required>
 
-            <label for="book-author">Author</label>
-            <input id="book-author" name="author" type="text" maxlength="150" required>
+                <label>Book Title</label>
+                <input type="text" name="title" required>
 
-            <label for="book-genre">Genre</label>
-            <input id="book-genre" name="genre" type="text" maxlength="100">
+                <label>Author</label>
+                <input type="text" name="author" required>
 
-            <label for="book-copies">Total Copies</label>
-            <input id="book-copies" name="total_copies" type="number" min="1" value="1" required>
+                <label>Genre</label>
+                <input type="text" name="genre">
 
-            <button type="submit">Add Book</button>
-        </form>
-        <p id="add-book-message" role="status"></p>
-    </section>
+                <label>Number of Copies</label>
+                <input type="number" name="total_copies"
+                       min="1" value="1" required>
 
-    <section class="search-container">
-        <h2>Edit Book Information</h2>
-        <!-- search + edit form goes here (step 4) -->
-    </section>
+                <button type="submit">Add Book</button>
+            </form>
 
-    <section class="history-container">
-        <h2>Check Books Out / In</h2>
-        <!-- loans table + checkout form goes here (step 5) -->
-    </section>
+            <p id="book-message"></p>
+            <script>
+                const params = new URLSearchParams(window.location.search);
+                const message = document.getElementById("book-message");
 
-    <script src="librarian-dashboard.js"></script>
+                if (params.get("added")) {
+                    message.textContent = "Book added successfully!";
+                } else if (params.get("error") === "duplicate") {
+                    message.textContent = "A book with this ISBN already exists.";
+                } else if (params.get("error")) {
+                    message.textContent = "Something went wrong. Please try again.";
+                }
+            </script>
+        </div>
+    </main>
+
 </body>
 </html>
