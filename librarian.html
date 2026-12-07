@@ -47,11 +47,62 @@
     <section class="search-container">
         <h2>Edit Book Information</h2>
         <!-- search + edit form goes here (step 4) -->
+        <form id="edit-book-search-form">
+            <input id="edit-search-input" type="search" placeholder="Search book by ISBN, title, or author">
+            <button type="submit">Find Book</button>
+        </form>
+        <div id="edit-books-list" class="books-grid"></div>
+
+        <form id="edit-book-form" hidden>
+            <h3>Editing: <span id="edit-book-heading"></span></h3>
+            <input id="edit-book-isbn" type="hidden">
+
+            <label for="edit-book-title">Title</label>
+            <input id="edit-book-title" type="text" maxlength="255" required>
+
+            <label for="edit-book-author">Author</label>
+            <input id="edit-book-author" type="text" maxlength="150" required>
+
+            <label for="edit-book-genre">Genre</label>
+            <input id="edit-book-genre" type="text" maxlength="100">
+
+            <label for="edit-book-copies">Total Copies</label>
+            <input id="edit-book-copies" type="number" min="1" required>
+
+            <button type="submit">Save Changes</button>
+            <button id="cancel-edit-btn" type="button">Cancel</button>
+        </form>
+        <p id="edit-book-message" role="status"></p>
     </section>
 
     <section class="history-container">
         <h2>Check Books Out / In</h2>
         <!-- loans table + checkout form goes here (step 5) -->
+        <form id="checkout-form">
+            <label for="checkout-member-email">Member Email</label>
+            <input id="checkout-member-email" type="email" placeholder="member@example.com" required>
+
+            <label for="checkout-book-isbn">Book ISBN</label>
+            <input id="checkout-book-isbn" type="text" maxlength="20" placeholder="Enter ISBN" required>
+
+            <button type="submit">Check Out Book</button>
+        </form>
+        <p id="circulation-message" role="status"></p>
+
+        <h3>Active Loans</h3>
+        <table class="history-table">
+            <thead>
+                <tr>
+                    <th>Transaction ID</th>
+                    <th>Book</th>
+                    <th>Member</th>
+                    <th>Borrowed</th>
+                    <th>Due Date</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="active-loans-body"></tbody>
+        </table>
     </section>
 
     <script src="librarian-dashboard.js"></script>
