@@ -1,21 +1,28 @@
-
-from flask import Flask, jsonify, request, session, send_from_directory, redirect
-from database import get_db_connection
-from werkzeug.security import check_password_hash, generate_password_hash
-from dotenv import load_dotenv
 import os
+from pathlib import Path
 from datetime import date, timedelta
 from functools import wraps
 
-#Load environment variables from the .env file
-load_dotenv("../.env")
+from flask import Flask, jsonify, request, session, send_from_directory, redirect
+from database import get_db_connection
+from werkzeug.security import check_password_hash
+from dotenv import load_dotenv
 
-#Create the flask application
+# Find the main project folder
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+
+# Load the .env file from the main project folder
+load_dotenv(PROJECT_DIR / ".env")
+
+# Create Flask application
 app = Flask(__name__)
 
-#Set the secret key used to secure user sessions 
+# Secret key for user sessions
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
-PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+if not app.config["SECRET_KEY"]:
+    raise RuntimeError("SECRET_KEY is missing from your .env file")
+
 
 # Serve CSS and other static files
 @app.get("/<path:filename>")
@@ -32,31 +39,50 @@ def home():
 def search():
     return send_from_directory(PROJECT_DIR, "search.html")
 
+# Individuals can browse books on search page
+@app.get("/api/books")
+def public_books():
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    query = request.args.get("query", "")
+
+    cursor.execute("""
+        SELECT * FROM Books
+        WHERE title LIKE %s
+        OR author LIKE %s
+        OR genre LIKE %s
+    """, (f"%{query}%", f"%{query}%", f"%{query}%"))
+
+    books = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    return jsonify(books)
+
 #Get the main project folder path
 @app.get("/login-page")
 def login_page():
     return send_from_directory(PROJECT_DIR, "login.html")
 
-# Hash a password when creating a user account before storing it in the database
-def hash_password(password):
-    return generate_password_hash(password)
-
 #Handle user login
 @app.post("/login")
 def login():
-    #Get login information from the form 
-    data = request.get_json(silent=True) or request.form 
-    email = data.get("email")
-    password = data.get("password")
 
-    #Check that the email and password were entered
+    # Get information from the login form
+    data = request.get_json(silent=True) or request.form
+
+    email = (data.get("email") or "").strip().lower()
+    password = data.get("password") or ""
+
+    # Check for missing information
     if not email or not password:
         return redirect("/login-page?error=missing")
 
-    #Connect to the database
+    # Connect to MySQL
     conn = get_db_connection()
 
-    #If connection fails, display an error message
     if conn is None:
         return redirect("/login-page?error=database")
 
@@ -65,42 +91,52 @@ def login():
     try:
         cursor = conn.cursor(dictionary=True)
 
-        #Find the user account associated with the email that was entered 
+        # Find the user by email
         cursor.execute(
-            """SELECT user_id, user_name, email, password, role, is_active
-               FROM users
-               WHERE email = %s""",
+            """
+            SELECT user_id, user_name, email,
+                   password, role, is_active
+            FROM Users
+            WHERE email = %s
+            """,
             (email,)
         )
 
         user = cursor.fetchone()
+
+    except Exception:
+        app.logger.exception("Login database error")
+        return redirect("/login-page?error=database")
 
     finally:
         if cursor:
             cursor.close()
         conn.close()
 
-    #Check whether the account exists and the password is correct
+    # Check email and password
     if not user or not check_password_hash(user["password"], password):
         return redirect("/login-page?error=invalid")
 
-    #Make sure the account is active 
+    # Check if account is active
     if not user["is_active"]:
         return redirect("/login-page?error=inactive")
 
-    #Redirect the user to the dashboard that matches their role
+    # Save user information in the session
     session.clear()
     session["user_id"] = user["user_id"]
-    session["role"] = user["role"]
     session["user_name"] = user["user_name"]
+    session["role"] = user["role"]
 
+    # Send user to the correct dashboard
     dashboards = {
         "admin": "/admin-dashboard",
         "librarian": "/librarian-dashboard",
         "member": "/member-dashboard"
     }
 
-    return redirect(dashboards.get(user["role"], "/login-page?error=role"))
+    return redirect(
+        dashboards.get(user["role"], "/login-page?error=role")
+    )
 
 #Display the admin dashboard only to admin
 @app.get("/admin-dashboard")
@@ -110,6 +146,40 @@ def admin_dashboard():
 
     return send_from_directory(PROJECT_DIR, "admin.html")
 
+# Get admin dashboard information
+@app.get("/api/admin/overview")
+def admin_overview():
+    if session.get("role") != "admin":
+        return jsonify({"error": "Unauthorized"}), 401
+
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT user_id, user_name, email, role, is_active
+        FROM Users
+        ORDER BY role, user_name
+    """)
+    users = cursor.fetchall()
+
+    cursor.execute("""
+        SELECT COUNT(*) AS total
+        FROM Loans
+        WHERE return_date IS NULL
+    """)
+    active_loans = cursor.fetchone()["total"]
+
+    cursor.close()
+    conn.close()
+
+    return jsonify({
+        "users": users,
+        "total_users": len(users),
+        "members": sum(u["role"] == "member" for u in users),
+        "librarians": sum(u["role"] == "librarian" for u in users),
+        "active_loans": active_loans
+    })
+
 #Display the librarian dashboard only to librarians
 @app.get("/librarian-dashboard")
 def librarian_dashboard():
@@ -117,6 +187,60 @@ def librarian_dashboard():
         return redirect("/login-page")
 
     return send_from_directory(PROJECT_DIR, "librarian.html")
+
+# Add a new book (librarians only)
+@app.post("/librarian/add-book")
+def add_book():
+    if session.get("role") != "librarian":
+        return redirect("/login-page")
+
+    isbn = request.form.get("isbn", "").strip()
+    title = request.form.get("title", "").strip()
+    author = request.form.get("author", "").strip()
+    genre = request.form.get("genre", "").strip()
+    total_copies = request.form.get("total_copies", "").strip()
+
+    if not isbn or not title or not author or not total_copies:
+        return redirect("/librarian-dashboard?error=missing")
+
+    try:
+        total_copies = int(total_copies)
+        if total_copies < 1:
+            return redirect("/librarian-dashboard?error=invalid")
+    except ValueError:
+        return redirect("/librarian-dashboard?error=invalid")
+
+    conn = get_db_connection()
+
+    if conn is None:
+        return redirect("/librarian-dashboard?error=database")
+
+    cursor = None
+
+    try:
+        cursor = conn.cursor()
+
+        cursor.execute(
+            """
+            INSERT INTO Books
+            (isbn, title, author, genre, total_copies, available_copies)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            """,
+            (isbn, title, author, genre, total_copies, total_copies)
+        )
+
+        conn.commit()
+        return redirect("/librarian-dashboard?added=1")
+
+    except Exception:
+        conn.rollback()
+        app.logger.exception("Could not add book")
+        return redirect("/librarian-dashboard?error=save")
+
+    finally:
+        if cursor:
+            cursor.close()
+        conn.close()
 
 #Display the member dashboard only to members 
 @app.get("/member-dashboard")
@@ -160,6 +284,7 @@ def member_me():
 
 #Search books - title author or genre and show availability
 @app.get("/api/member/books")
+@member_required
 def member_books():
     q = (request.args.get("q") or "").strip()
     like = f"%{q}%"
@@ -355,15 +480,6 @@ def member_loans():
         if cursor:
             cursor.close()
         conn.close()
-
-@app.get("/member-dashboard.js")
-def member_dashboard_js():
-    return send_from_directory(PROJECT_DIR, "member-dashboard.js")
-    
-@app.get("/style.css")
-def stylesheet():
-    return send_from_directory(PROJECT_DIR, "style.css")
-
 
 #Start the Flask application on port 5001
 if __name__ == "__main__":

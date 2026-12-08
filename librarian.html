@@ -1,14 +1,65 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Librarian Dashboard</title>
+    <link rel="stylesheet" href="/style.css">
 </head>
-<!-- This is the librarian dashboard, users will be able to add new books, 
- edit book info, manage requests, and view overdue books.-->
-
 <body>
-    <h1>Welcome, Librarian.</h1>
+
+    <header>
+        <h1>Library System</h1>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/search">Search Books</a>
+            <a href="/librarian-dashboard">Dashboard</a>
+        </nav>
+    </header>
+
+    <main class="librarian-section">
+        <h1>Welcome, Librarian!</h1>
+        <p>Add new books to the library collection.</p>
+
+        <div class="add-book-container">
+            <h2>Add a New Book</h2>
+
+            <form action="/librarian/add-book" method="POST">
+                <label>ISBN</label>
+                <input type="text" name="isbn" required>
+
+                <label>Book Title</label>
+                <input type="text" name="title" required>
+
+                <label>Author</label>
+                <input type="text" name="author" required>
+
+                <label>Genre</label>
+                <input type="text" name="genre">
+
+                <label>Number of Copies</label>
+                <input type="number" name="total_copies"
+                       min="1" value="1" required>
+
+                <button type="submit">Add Book</button>
+            </form>
+
+            <p id="book-message"></p>
+            <script>
+                const params = new URLSearchParams(window.location.search);
+                const message = document.getElementById("book-message");
+
+                if (params.get("added")) {
+                    message.textContent = "Book added successfully!";
+                } else if (params.get("error") === "duplicate") {
+                    message.textContent = "A book with this ISBN already exists.";
+                } else if (params.get("error")) {
+                    message.textContent = "Something went wrong. Please try again.";
+                }
+            </script>
+        </div>
+    </main>
+
 </body>
 </html>
