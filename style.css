@@ -145,3 +145,25 @@ button:hover{
     padding: 12px;
     border: none;
 }
+#add-book-form,
+#edit-book-form,
+#checkout-form {
+    flex-direction: column;
+    max-width: 400px;
+}
+
+#add-book-form input,
+#edit-book-form input,
+#checkout-form input {
+    padding: 8px 10px;
+    border: 1px solid black;
+    border-radius: 6px;
+}
+
+.message.success {
+    color: green;
+}
+
+.message.error {
+    color: red;
+}
