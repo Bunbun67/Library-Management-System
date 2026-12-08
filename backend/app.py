@@ -481,6 +481,333 @@ def member_loans():
             cursor.close()
         conn.close()
 
+#LIBRARIAN DASHBOARD
+
+#Access for users with the role "librarian" only
+def librarian_required(view):
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if session.get("role") != "librarian":
+            return jsonify({"error": "Not authorised"}), 401
+        return view(*args, **kwargs)
+    return wrapper
+
+#read and check the book fields sent from the add/edit forms
+def read_book_fields(data):
+    title = (data.get("title") or "").strip()
+    author = (data.get("author") or "").strip()
+    genre = (data.get("genre") or "").strip() or None
+    try:
+        total_copies = int(data.get("total_copies"))
+    except (TypeError, ValueError):
+        total_copies = None
+    return title, author, genre, total_copies
+
+#Overdue books - not returned and past the due date
+@app.get("/api/librarian/overdue")
+@librarian_required
+def librarian_overdue():
+    conn = get_db_connection()
+    if conn is None:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    cursor = None
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            """SELECT l.transaction_id, b.title, b.isbn, u.user_name, u.email,
+                      l.borrow_date, l.due_date
+               FROM Loans l
+               JOIN Books b ON b.isbn = l.isbn
+               JOIN Users u ON u.user_id = l.user_id
+               WHERE l.return_date IS NULL AND l.due_date < %s
+               ORDER BY l.due_date""",
+            (date.today(),)
+        )
+        loans = cursor.fetchall()
+        for loan in loans:
+            loan["borrow_date"] = fmt(loan["borrow_date"])
+            loan["due_date"] = fmt(loan["due_date"])
+        return jsonify(loans)
+    finally:
+        if cursor:
+            cursor.close()
+        conn.close()
+
+#Search books for the edit section (empty search shows every book)
+@app.get("/api/librarian/books")
+@librarian_required
+def librarian_books():
+    q = (request.args.get("q") or "").strip()
+    like = f"%{q}%"
+
+    conn = get_db_connection()
+    if conn is None:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    cursor = None
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            """SELECT isbn, title, author, genre, total_copies, available_copies
+               FROM Books
+               WHERE isbn LIKE %s OR title LIKE %s OR author LIKE %s OR genre LIKE %s
+               ORDER BY title""",
+            (like, like, like, like)
+        )
+        return jsonify(cursor.fetchall())
+    finally:
+        if cursor:
+            cursor.close()
+        conn.close()
+
+#Add a new book
+@app.post("/api/librarian/books")
+@librarian_required
+def librarian_add_book():
+    data = request.get_json(silent=True) or {}
+    isbn = (data.get("isbn") or "").strip()
+    title, author, genre, total_copies = read_book_fields(data)
+
+    if not isbn or not title or not author:
+        return jsonify({"error": "ISBN, title and author are required"}), 400
+    if total_copies is None or total_copies < 1:
+        return jsonify({"error": "Total copies must be at least 1"}), 400
+
+    conn = get_db_connection()
+    if conn is None:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    cursor = None
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT 1 FROM Books WHERE isbn = %s", (isbn,))
+        if cursor.fetchone():
+            return jsonify({"error": "A book with this ISBN already exists"}), 409
+
+        #new book starts with every copy available
+        cursor.execute(
+            """INSERT INTO Books (isbn, title, author, genre, total_copies, available_copies)
+               VALUES (%s, %s, %s, %s, %s, %s)""",
+            (isbn, title, author, genre, total_copies, total_copies)
+        )
+        conn.commit()
+        return jsonify({"message": f"Added \"{title}\"."}), 201
+    finally:
+        if cursor:
+            cursor.close()
+        conn.close()
+
+#Edit a book's information
+@app.put("/api/librarian/books/<isbn>")
+@librarian_required
+def librarian_edit_book(isbn):
+    data = request.get_json(silent=True) or {}
+    title, author, genre, total_copies = read_book_fields(data)
+
+    if not title or not author:
+        return jsonify({"error": "Title and author are required"}), 400
+    if total_copies is None or total_copies < 0:
+        return jsonify({"error": "Total copies must be 0 or more"}), 400
+
+    conn = get_db_connection()
+    if conn is None:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    cursor = None
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT total_copies, available_copies FROM Books WHERE isbn = %s FOR UPDATE",
+            (isbn,)
+        )
+        book = cursor.fetchone()
+        if not book:
+            conn.rollback()
+            return jsonify({"error": "Book not found"}), 404
+
+        #can't have fewer copies than are checked out right now
+        checked_out = book["total_copies"] - book["available_copies"]
+        if total_copies < checked_out:
+            conn.rollback()
+            return jsonify({
+                "error": f"{checked_out} copies are checked out, so total copies can't be less than {checked_out}"
+            }), 409
+
+        cursor.execute(
+            """UPDATE Books
+               SET title = %s, author = %s, genre = %s,
+                   total_copies = %s, available_copies = %s
+               WHERE isbn = %s""",
+            (title, author, genre, total_copies, total_copies - checked_out, isbn)
+        )
+        conn.commit()
+        return jsonify({"message": f"Updated \"{title}\"."})
+    finally:
+        if cursor:
+            cursor.close()
+        conn.close()
+
+#All books that are currently checked out
+@app.get("/api/librarian/loans")
+@librarian_required
+def librarian_loans():
+    conn = get_db_connection()
+    if conn is None:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    cursor = None
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            """SELECT l.transaction_id, l.isbn, b.title, u.user_name, u.email,
+                      l.borrow_date, l.due_date
+               FROM Loans l
+               JOIN Books b ON b.isbn = l.isbn
+               JOIN Users u ON u.user_id = l.user_id
+               WHERE l.return_date IS NULL
+               ORDER BY l.due_date, l.transaction_id"""
+        )
+        loans = cursor.fetchall()
+        today = date.today()
+        for loan in loans:
+            loan["status"] = "Overdue" if loan["due_date"] < today else "Borrowed"
+            loan["borrow_date"] = fmt(loan["borrow_date"])
+            loan["due_date"] = fmt(loan["due_date"])
+        return jsonify(loans)
+    finally:
+        if cursor:
+            cursor.close()
+        conn.close()
+
+#Check a book out to a member
+@app.post("/api/librarian/checkout")
+@librarian_required
+def librarian_checkout():
+    data = request.get_json(silent=True) or {}
+    email = (data.get("email") or "").strip()
+    isbn = (data.get("isbn") or "").strip()
+    if not email or not isbn:
+        return jsonify({"error": "Member email and ISBN are required"}), 400
+
+    conn = get_db_connection()
+    if conn is None:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    cursor = None
+    try:
+        cursor = conn.cursor(dictionary=True)
+
+        #find the member
+        cursor.execute(
+            "SELECT user_id, user_name, role, is_active FROM Users WHERE email = %s",
+            (email,)
+        )
+        member = cursor.fetchone()
+        if not member or member["role"] != "member":
+            conn.rollback()
+            return jsonify({"error": "No member account with that email"}), 404
+        if not member["is_active"]:
+            conn.rollback()
+            return jsonify({"error": "That member's account is inactive"}), 409
+
+        cursor.execute(
+            "SELECT title, available_copies FROM Books WHERE isbn = %s FOR UPDATE",
+            (isbn,)
+        )
+        book = cursor.fetchone()
+        if not book:
+            conn.rollback()
+            return jsonify({"error": "Book not found"}), 404
+        if book["available_copies"] < 1:
+            conn.rollback()
+            return jsonify({"error": "No copies available right now"}), 409
+
+        #same rules as when a member borrows
+        cursor.execute(
+            """SELECT 1 FROM Loans
+               WHERE isbn = %s AND user_id = %s AND return_date IS NULL""",
+            (isbn, member["user_id"])
+        )
+        if cursor.fetchone():
+            conn.rollback()
+            return jsonify({"error": "This member already has this book"}), 409
+
+        cursor.execute(
+            """SELECT COUNT(*) AS n FROM Loans
+               WHERE user_id = %s AND return_date IS NULL""",
+            (member["user_id"],)
+        )
+        if cursor.fetchone()["n"] >= MAX_ACTIVE_LOANS:
+            conn.rollback()
+            return jsonify({
+                "error": f"Members can only have {MAX_ACTIVE_LOANS} books at a time"
+            }), 409
+
+        today = date.today()
+        due = today + timedelta(days=LOAN_DAYS)
+        cursor.execute(
+            """INSERT INTO Loans (isbn, user_id, borrow_date, due_date, status)
+               VALUES (%s, %s, %s, %s, 'Borrowed')""",
+            (isbn, member["user_id"], today, due)
+        )
+        cursor.execute(
+            "UPDATE Books SET available_copies = available_copies - 1 WHERE isbn = %s",
+            (isbn,)
+        )
+        conn.commit()
+        return jsonify({
+            "message": f"Checked out \"{book['title']}\" to {member['user_name']}. Due {fmt(due)}."
+        }), 201
+    finally:
+        if cursor:
+            cursor.close()
+        conn.close()
+
+#Check a book back in
+@app.post("/api/librarian/checkin")
+@librarian_required
+def librarian_checkin():
+    data = request.get_json(silent=True) or {}
+    transaction_id = data.get("transaction_id")
+    if not transaction_id:
+        return jsonify({"error": "transaction_id is required"}), 400
+
+    conn = get_db_connection()
+    if conn is None:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    cursor = None
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            """SELECT l.isbn, b.title FROM Loans l
+               JOIN Books b ON b.isbn = l.isbn
+               WHERE l.transaction_id = %s AND l.return_date IS NULL
+               FOR UPDATE""",
+            (transaction_id,)
+        )
+        loan = cursor.fetchone()
+        if not loan:
+            conn.rollback()
+            return jsonify({"error": "Active loan not found"}), 404
+
+        cursor.execute(
+            """UPDATE Loans SET return_date = %s, status = 'Returned'
+               WHERE transaction_id = %s""",
+            (date.today(), transaction_id)
+        )
+        cursor.execute(
+            "UPDATE Books SET available_copies = available_copies + 1 WHERE isbn = %s",
+            (loan["isbn"],)
+        )
+        conn.commit()
+        return jsonify({"message": f"Checked in \"{loan['title']}\"."})
+    finally:
+        if cursor:
+            cursor.close()
+        conn.close()
+
 #Start the Flask application on port 5001
 if __name__ == "__main__":
     app.run(debug=True, port=5001)
