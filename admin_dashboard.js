@@ -4,6 +4,7 @@ const usersBody = document.getElementById("users-body");
 const recordsBody = document.getElementById("records-body");
 const recordsFilterForm = document.getElementById("records-filter-form");
 const recordsSearchInput = document.getElementById("records-search-input");
+const clearRecordsFilterBtn = document.getElementById("clear-records-filter-btn");
 
 const statTotalUsers = document.getElementById("stat-total-users");
 const statMembers = document.getElementById("stat-members");
@@ -14,6 +15,7 @@ const messageBox = document.createElement("p");
 messageBox.id = "message-box";
 messageBox.setAttribute("role", "status");
 document.querySelector("header").after(messageBox);
+
 let allRecords = [];
 
 function showMessage(text, isError = false) {
@@ -136,6 +138,11 @@ async function changeUserRole(userId, newRole) {
 
 async function toggleUserStatus(userId, isActive, button) {
     clearMessage();
+    const actionLabel = isActive ? "activate" : "deactivate";
+    if (!window.confirm(`Are you sure you want to ${actionLabel} this account?`)) {
+        return;
+    }
+
     button.disabled = true;
     try {
         const result = await api(`/api/admin/users/${userId}/status`, {
@@ -146,6 +153,7 @@ async function toggleUserStatus(userId, isActive, button) {
         await loadUsers();
     } catch (err) {
         showMessage(err.message, true);
+    } finally {
         button.disabled = false;
     }
 }
@@ -178,10 +186,25 @@ async function loadRecords() {
     try {
         allRecords = await api("/api/admin/records");
         statActiveLoans.textContent = allRecords.filter((r) => !r.return_date).length;
-        renderRecords(allRecords);
+        applyRecordsFilter();
     } catch (err) {
         showMessage(err.message, true);
     }
+}
+
+function applyRecordsFilter() {
+    const term = recordsSearchInput.value.trim().toLowerCase();
+    if (!term) {
+        renderRecords(allRecords);
+        return;
+    }
+    const filtered = allRecords.filter(
+        (rec) =>
+            (rec.title && rec.title.toLowerCase().includes(term)) ||
+            (rec.user_name && rec.user_name.toLowerCase().includes(term)) ||
+            (rec.status && rec.status.toLowerCase().includes(term))
+    );
+    renderRecords(filtered);
 }
 
 function renderRecords(records) {
@@ -214,18 +237,18 @@ function renderRecords(records) {
 
 recordsFilterForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    const term = recordsSearchInput.value.trim().toLowerCase();
-    if (!term) {
+    applyRecordsFilter();
+});
+
+clearRecordsFilterBtn.addEventListener("click", () => {
+    recordsSearchInput.value = "";
+    renderRecords(allRecords);
+});
+
+recordsSearchInput.addEventListener("input", () => {
+    if (!recordsSearchInput.value.trim()) {
         renderRecords(allRecords);
-        return;
     }
-    const filtered = allRecords.filter(
-        (rec) =>
-            (rec.title && rec.title.toLowerCase().includes(term)) ||
-            (rec.user_name && rec.user_name.toLowerCase().includes(term)) ||
-            (rec.status && rec.status.toLowerCase().includes(term))
-    );
-    renderRecords(filtered);
 });
 
 logoutBtn.addEventListener("click", async () => {
