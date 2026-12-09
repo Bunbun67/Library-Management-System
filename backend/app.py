@@ -180,6 +180,40 @@ def admin_overview():
         "active_loans": active_loans
     })
 
+@app.get("/api/admin/records")
+def admin_records():
+    if session.get("role") != "admin":
+        return jsonify({"error": "Unauthorized"}), 401
+
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT
+            Loans.transaction_id,
+            Books.title,
+            Users.user_name,
+            Loans.borrow_date,
+            Loans.due_date,
+            Loans.return_date,
+            CASE
+                WHEN Loans.return_date IS NOT NULL THEN 'Returned'
+                WHEN Loans.due_date < CURDATE() THEN 'Overdue'
+                ELSE 'Borrowed'
+            END AS status
+        FROM Loans
+        JOIN Books ON Loans.isbn = Books.isbn
+        JOIN Users ON Loans.user_id = Users.user_id
+        ORDER BY Loans.borrow_date DESC
+    """)
+
+    records = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    return jsonify(records)
+
 #Display the librarian dashboard only to librarians
 @app.get("/librarian-dashboard")
 def librarian_dashboard():

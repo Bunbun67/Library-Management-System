@@ -60,7 +60,7 @@ async function loadOverdue() {
 
         if (books.length === 0) {
             const row = document.createElement("tr");
-            const cell = el("td", "No overdue books");
+            const cell = el("td", "No overdue books.");
             cell.colSpan = 4;
             row.appendChild(cell);
             overdueBody.appendChild(row);

@@ -29,16 +29,23 @@ function clearMessage() {
 }
 
 async function api(url, options = {}) {
+    console.log("Requesting URL:", url);
+
     const response = await fetch(url, {
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
         ...options,
     });
+
+    console.log("Response status:", response.status);
+
     if (response.status === 401) {
         window.location.href = "/login-page";
         throw new Error("Session expired");
     }
+
     const data = await response.json().catch(() => ({}));
+
     if (!response.ok) throw new Error(data.error || "Something went wrong");
     return data;
 }
@@ -51,19 +58,20 @@ function el(tag, text, className) {
 }
 
 async function loadAdmin() {
-    try {
-        const me = await api("/api/admin/me");
-        document.querySelector("header h1").textContent = `Welcome, ${me.user_name}.`;
-    } catch (err) {
-        console.error(err);
-    }
+    document.querySelector("header h1").textContent = "Welcome, Admin.";
 }
 
 async function loadUsers() {
     try {
-        const users = await api("/api/admin/users");
-        renderUsers(users);
-        updateUserStats(users);
+        const data = await api("/api/admin/overview");
+
+        renderUsers(data.users);
+
+        statTotalUsers.textContent = data.total_users;
+        statMembers.textContent = data.members;
+        statLibrarians.textContent = data.librarians;
+        statActiveLoans.textContent = data.active_loans;
+
     } catch (err) {
         showMessage(err.message, true);
     }
@@ -194,17 +202,28 @@ async function loadRecords() {
 
 function applyRecordsFilter() {
     const term = recordsSearchInput.value.trim().toLowerCase();
-    if (!term) {
-        renderRecords(allRecords);
-        return;
-    }
-    const filtered = allRecords.filter(
-        (rec) =>
-            (rec.title && rec.title.toLowerCase().includes(term)) ||
-            (rec.user_name && rec.user_name.toLowerCase().includes(term)) ||
-            (rec.status && rec.status.toLowerCase().includes(term))
+
+    const filtered = allRecords.filter((rec) =>
+        (rec.title || "").toLowerCase().includes(term) ||
+        (rec.user_name || "").toLowerCase().includes(term) ||
+        (rec.status || "").toLowerCase().includes(term)
     );
+
     renderRecords(filtered);
+}
+
+
+function formatDate(date) {
+    if (!date) return "Not returned";
+
+    const d = new Date(date);
+
+    return d.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "UTC"
+    });
 }
 
 function renderRecords(records) {
@@ -221,79 +240,52 @@ function renderRecords(records) {
 
     records.forEach((rec) => {
         const row = document.createElement("tr");
-        if (rec.status === "Overdue") row.classList.add("overdue");
+
+        if (rec.status === "Overdue") {
+            row.classList.add("overdue");
+        }
 
         row.appendChild(el("td", rec.transaction_id));
         row.appendChild(el("td", rec.title));
         row.appendChild(el("td", rec.user_name));
-        row.appendChild(el("td", rec.borrow_date));
-        row.appendChild(el("td", rec.due_date));
-        row.appendChild(el("td", rec.return_date || "Not returned"));
+        row.appendChild(el("td", formatDate(rec.borrow_date)));
+        row.appendChild(el("td", formatDate(rec.due_date)));
+        row.appendChild(el("td", formatDate(rec.return_date)));
         row.appendChild(el("td", rec.status || (rec.return_date ? "Returned" : "Borrowed")));
 
         recordsBody.appendChild(row);
     });
 }
 
+// Search records
 recordsFilterForm.addEventListener("submit", (event) => {
     event.preventDefault();
     applyRecordsFilter();
 });
 
+recordsSearchInput.addEventListener("input", () => {
+    applyRecordsFilter();
+});
+
+// Clear search
 clearRecordsFilterBtn.addEventListener("click", () => {
     recordsSearchInput.value = "";
-    renderRecords(allRecords);
+    applyRecordsFilter();
 });
 
-recordsSearchInput.addEventListener("input", () => {
-    if (!recordsSearchInput.value.trim()) {
-        renderRecords(allRecords);
-    }
-});
-
+// Logout
 logoutBtn.addEventListener("click", async () => {
     try {
-        await fetch("/logout", { method: "POST", credentials: "same-origin" });
+        await fetch("/logout", {
+            method: "POST",
+            credentials: "same-origin"
+        });
     } finally {
         window.location.href = "/login-page";
     }
 });
 
+// Load dashboard
 loadAdmin();
 loadUsers();
 loadRecords();
-
-// Load users and dashboard statistics
-async function loadAdminOverview() {
-    const response = await fetch("/api/admin/overview");
-
-    if (!response.ok) {
-        console.error("Could not load admin information");
-        return;
-    }
-
-    const data = await response.json();
-
-    document.getElementById("stat-total-users").textContent = data.total_users;
-    document.getElementById("stat-members").textContent = data.members;
-    document.getElementById("stat-librarians").textContent = data.librarians;
-    document.getElementById("stat-active-loans").textContent = data.active_loans;
-
-    const usersBody = document.getElementById("users-body");
-    usersBody.innerHTML = "";
-
-    data.users.forEach(user => {
-        const row = document.createElement("tr");
-
-        [user.user_name, user.email, user.role,
-         user.is_active ? "Active" : "Inactive"].forEach(value => {
-            const cell = document.createElement("td");
-            cell.textContent = value;
-            row.appendChild(cell);
-        });
-
-        usersBody.appendChild(row);
-    });
-}
-
-loadAdminOverview();
