@@ -1,4 +1,3 @@
-
 CREATE DATABASE IF NOT EXISTS library_management;
 
 USE library_management;
@@ -18,7 +17,7 @@ CREATE TABLE IF NOT EXISTS Users (
 CREATE TABLE IF NOT EXISTS Books (
     isbn VARCHAR(20) PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
-    author VARCHAR(150) NOT NULL,
+    authoBooksr VARCHAR(150) NOT NULL,
     genre VARCHAR(100),
     total_copies INT NOT NULL DEFAULT 1,
     available_copies INT NOT NULL DEFAULT 1,
