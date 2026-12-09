@@ -25,7 +25,7 @@ h1 { font-size: 32px; }
 h2 { font-size: 25px; }
 h3 { font-size: 20px; }
 
-button, input, select, textarea {
+button, input, select {
     font-family: 'Lato', sans-serif;
 }
 
@@ -39,10 +39,21 @@ main {
 
 /* Navigation */
 header {
+    position: relative;
+    height: 76px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 30px;
     background-color: #244C38;
     color: #F5F1E5;
-    height: 80px;
-    padding: 0;
+}
+
+header h1 {
+    color: #F5F1E5;
+    margin: 0;
+    font-size: 26px;
+    line-height: 1.2;
 }
 
 nav {
@@ -93,15 +104,6 @@ button:hover, .button:hover {
     background-color: #193B2A;
 }
 
-header button {
-    background-color: #F5F1E5;
-    color: #244C38;
-}
-
-header button:hover {
-    background-color: #DCE5D9;
-}
-
 /* Homepage */
 .welcome-section {
     text-align: center;
@@ -126,16 +128,14 @@ header button:hover {
     padding: 40px 0;
 }
 
-.features-container,
-.search-options {
+.features-container {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 20px;
     margin-top: 25px;
 }
 
-.feature,
-.search-option {
+.feature {
     background-color: white;
     padding: 22px;
     border-radius: 8px;
@@ -143,8 +143,7 @@ header button:hover {
     text-align: left;
 }
 
-.feature h3,
-.search-option h3 {
+.feature h3 {
     margin-top: 0;
 }
 
@@ -191,7 +190,6 @@ header button:hover {
 /* Dashboard Sections */
 .search-container,
 .history-container,
-.add-book-container,
 .selected-books {
     width: 100%;
     max-width: 980px;
@@ -207,29 +205,9 @@ header button:hover {
     margin: 20px auto;
 }
 
-.admin-section,
-.librarian-section,
-.member-section {
-    width: 100%;
-    max-width: 1150px;
-    margin: 30px auto;
-    padding: 0 30px;
-}
-
-/* Librarian Dashboard */
-.librarian-section .history-container,
-.librarian-section .add-book-container,
-.librarian-section .search-container,
-.librarian-section .selected-books {
-    width: 100%;
-    max-width: 980px;
-    margin: 25px auto;
-}
-
 /* Forms and Inputs */
 input,
-select,
-textarea {
+select {
     width: 100%;
     padding: 11px 12px;
     margin: 6px 0 15px;
@@ -241,8 +219,7 @@ textarea {
 }
 
 input:focus,
-select:focus,
-textarea:focus {
+select:focus {
     outline: 2px solid #78977D;
     border-color: #315B43;
 }
@@ -277,11 +254,6 @@ form button {
 
 .search-form input {
     margin: 0;
-}
-
-.search-info {
-    text-align: center;
-    padding: 20px 0;
 }
 
 /* Book Cards */
@@ -323,11 +295,6 @@ form button {
 }
 
 /* Tables */
-.table-container {
-    width: 100%;
-    overflow-x: auto;
-}
-
 .history-container {
     overflow-x: auto;
 }
@@ -477,12 +444,6 @@ footer p {
         padding: 18px;
     }
 
-    .admin-section,
-    .librarian-section,
-    .member-section {
-        padding: 0 15px;
-    }
-
     #records-filter-form {
         flex-wrap: wrap;
     }
@@ -494,22 +455,6 @@ footer p {
     .history-table {
         min-width: 750px;
     }
-}
-
-header {
-    position: relative;
-    height: 76px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 30px;
-}
-
-header h1 {
-    color: #F5F1E5;
-    margin: 0;
-    font-size: 26px;
-    line-height: 1.2;
 }
 
 #logout-btn {
